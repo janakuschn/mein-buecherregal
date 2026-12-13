@@ -4,6 +4,7 @@ import StarRating, { RATING_IMAGES } from './StarRating'
 import BarcodeScanner from '../Scanner/BarcodeScanner'
 import { lookupByISBN, lookupByText } from '../../services/openlibrary'
 import sleepingHeart from '../../assets/icons/sleeping-heart.png'
+import brokenHeart from '../../assets/icons/broken-heart.png'
 import { isRealIsbn, thaliaUrlForIsbn } from '../../utils/thalia'
 import { enablePush } from '../../services/push'
 
@@ -24,6 +25,8 @@ const STATUS_OPTIONS = [
   { id: 'gelesen', label: 'Gelesen' },
   { id: 'ungelesen', label: 'Ungelesen' },
   { id: 'wunsch', label: 'Wunsch' },
+  // Nur bei angefangenen Büchern sichtbar (siehe showAbandonOption).
+  { id: 'abgebrochen', label: 'Abgebrochen' },
 ]
 
 const MONTHS = [
@@ -96,6 +99,16 @@ export default function BookModal({ book, onClose, onSave, onDelete }) {
 
   // Hörbuch: Toggle-State, wird mit handleSave in die DB gespeichert
   const [isAudiobook, setIsAudiobook] = useState(book?.is_audiobook || false)
+  // E-Book: reiner Umschalter ohne weitere Angaben, Etikett auf dem Cover.
+  const [isEbook, setIsEbook] = useState(book?.is_ebook || false)
+
+  // Abgebrochen: erscheint im Tab Gelesen (mit Datum wie beendete Bücher),
+  // behält aber den Fortschritt, bei dem aufgehört wurde.
+  const isAbandoned = status === 'abgebrochen'
+  const hasEndDate = status === 'gelesen' || isAbandoned
+  const showAbandonOption =
+    ['aktuell', 'abgebrochen'].includes(status) ||
+    ['aktuell', 'abgebrochen'].includes(book?.status)
 
   const openLendForm = () => {
     setLendFormName('')
@@ -181,13 +194,14 @@ export default function BookModal({ book, onClose, onSave, onDelete }) {
       notes: notes.trim() || null,
       status,
       progress: Number(progress) || 0,
-      completed_month: status === 'gelesen' ? Number(completedMonth) : null,
-      completed_year: status === 'gelesen' ? Number(completedYear) : null,
+      completed_month: hasEndDate ? Number(completedMonth) : null,
+      completed_year: hasEndDate ? Number(completedYear) : null,
       lent_to: lentTo.trim() || null,
       lent_since: lentTo.trim() ? lentSince || todayIsoDate() : null,
       borrowed_until: borrowedUntil || null,
       borrowed_returned_at: borrowedUntil ? borrowedReturnedAt || null : null,
       is_audiobook: isAudiobook,
+      is_ebook: isEbook,
       page_count: pageCount || null,
       description: description.trim() || null,
     }
@@ -199,7 +213,11 @@ export default function BookModal({ book, onClose, onSave, onDelete }) {
         setSaveError('Dieses Buch (ISBN) ist bereits in deiner Bibliothek vorhanden.')
       } else if (err?.message?.toLowerCase().includes('schema cache')) {
         setSaveError(
-          'Datenbank ist noch nicht aktuell: Bitte zuerst "supabase/add_borrowed_columns.sql" im Supabase SQL Editor ausführen (fügt die Ausleih-Spalten zur Tabelle "books" hinzu).'
+          'Datenbank ist noch nicht aktuell: Bitte zuerst "supabase/add_ebook_abgebrochen.sql" im Supabase SQL Editor ausführen.'
+        )
+      } else if (err?.code === '23514' || err?.code === '22P02') {
+        setSaveError(
+          'Status "Abgebrochen" ist in der Datenbank noch nicht erlaubt: Bitte "supabase/add_ebook_abgebrochen.sql" im Supabase SQL Editor ausführen.'
         )
       } else {
         setSaveError(err?.message || 'Speichern fehlgeschlagen. Bitte versuche es erneut.')
@@ -268,7 +286,7 @@ export default function BookModal({ book, onClose, onSave, onDelete }) {
 
         <div className="modal-top-panel">
           <div
-            className={`modal-cover-wrapper ${isLent ? 'modal-cover-wrapper-lent' : ''} ${hasThaliaLink ? 'modal-cover-wrapper-linked' : ''}`}
+            className={`modal-cover-wrapper ${isLent || isAbandoned ? 'modal-cover-wrapper-lent' : ''} ${hasThaliaLink ? 'modal-cover-wrapper-linked' : ''}`}
             onClick={handleCoverClick}
           >
             {coverUrl && !coverLoadError ? (
@@ -284,10 +302,17 @@ export default function BookModal({ book, onClose, onSave, onDelete }) {
                 <p className="modal-cover-placeholder-title">{title}</p>
               </div>
             )}
-            {isLent && (
+            {isLent ? (
               <img src={sleepingHeart} alt="Verliehen" className="modal-lent-badge" />
+            ) : isAbandoned ? (
+              <img src={brokenHeart} alt="Abgebrochen" className="modal-lent-badge" />
+            ) : null}
+            {(isBorrowed || isEbook) && (
+              <div className="cover-badges">
+                {isBorrowed && <span className="borrowed-badge">Geliehen</span>}
+                {isEbook && <span className="borrowed-badge">E-Book</span>}
+              </div>
             )}
-            {isBorrowed && <span className="borrowed-badge">Geliehen</span>}
           </div>
 
           <StarRating rating={rating} onChange={setRating} />
@@ -324,7 +349,7 @@ export default function BookModal({ book, onClose, onSave, onDelete }) {
         {lookupError && <p className="auth-error">{lookupError}</p>}
 
         <div className="status-tags">
-          {STATUS_OPTIONS.map((opt) => (
+          {STATUS_OPTIONS.filter((opt) => opt.id !== 'abgebrochen' || showAbandonOption).map((opt) => (
             <button
               key={opt.id}
               className={`status-tag ${status === opt.id ? 'status-tag-active' : ''}`}
@@ -335,7 +360,7 @@ export default function BookModal({ book, onClose, onSave, onDelete }) {
           ))}
         </div>
 
-        {status === 'aktuell' && (
+        {(status === 'aktuell' || isAbandoned) && (
           <div className="modal-progress">
             <input
               type="range"
@@ -351,7 +376,7 @@ export default function BookModal({ book, onClose, onSave, onDelete }) {
           </div>
         )}
 
-        {status === 'gelesen' && (
+        {hasEndDate && (
           <div className="date-selects">
             <div>
               <label>Month</label>
@@ -394,18 +419,24 @@ export default function BookModal({ book, onClose, onSave, onDelete }) {
           >
             {isAudiobook ? '🎧 Hörbuch (aktiv)' : '🎧 Hörbuch'}
           </button>
-
-          {!isLent && !showLendForm && !isBorrowed && (
-            <button className="status-tag" onClick={openLendForm}>
-              📖 Verleihen
-            </button>
-          )}
+          <button
+            className={`status-tag ${isEbook ? 'status-tag-active' : ''}`}
+            onClick={() => setIsEbook(!isEbook)}
+          >
+            📱 E-Book
+          </button>
         </div>
 
-        {/* Geliehen: Toggle-Button, daneben (gleich breit) nur das
-            Rückgabedatum. Nicht verfügbar, solange das Buch verliehen ist. */}
+        {/* Verleihen und Geliehen nebeneinander. Ist das Buch geliehen,
+            steht neben "Geliehen" (gleich breit) nur das Rückgabedatum.
+            Beides nicht verfügbar, solange das Buch verliehen ist. */}
         {!isLent && !showLendForm && (
           <div className="secondary-actions-row">
+            {!isBorrowed && (
+              <button className="status-tag" onClick={openLendForm}>
+                📖 Verleihen
+              </button>
+            )}
             <button
               className={`status-tag ${isBorrowed ? 'status-tag-active' : ''}`}
               onClick={toggleBorrowed}

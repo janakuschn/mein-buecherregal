@@ -17,9 +17,9 @@ export default function TabContent({
 }) {
   const { books, loading, error, createBook, editBook, removeBook, reorderBooks } = useBooks()
   const [searchQuery, setSearchQuery] = useState('')
-  const [ungelesenFilter, setUngelesenFilter] = useState('alle') // 'alle' | 'wunsch'
+  const [ungelesenFilter, setUngelesenFilter] = useState('ungelesen') // 'ungelesen' (ohne Wunschliste) | 'wunsch'
   const [ratingFilter, setRatingFilter] = useState([]) // leeres Array = Alle, sonst Mehrfachauswahl aus 1-5
-  const [audiobookFilter, setAudiobookFilter] = useState(null) // null = alle, false = ohne Hörbücher
+  const [showAudiobooks, setShowAudiobooks] = useState(false) // Standard: Hörbücher in Gelesen ausgeblendet
   const [showYearGrouping, setShowYearGrouping] = useState(true) // true (Default) = nach Jahr gruppiert, false = eine flache Liste ohne Gruppierung
   const [showMonthlyBreakdown, setShowMonthlyBreakdown] = useState(false) // false = Jahresansicht, true = zusätzlich nach Monat
 
@@ -32,11 +32,12 @@ export default function TabContent({
     if (tab === 'aktuell') {
       result = books.filter((b) => b.status === 'aktuell')
     } else if (tab === 'gelesen') {
-      let gelesen = books.filter((b) => b.status === 'gelesen')
+      // Abgebrochene Bücher erscheinen hier mit (Herz + Fortschritt).
+      let gelesen = books.filter((b) => b.status === 'gelesen' || b.status === 'abgebrochen')
       if (ratingFilter.length > 0) {
         gelesen = gelesen.filter((b) => ratingFilter.includes(b.rating))
       }
-      if (audiobookFilter === false) {
+      if (!showAudiobooks) {
         gelesen = gelesen.filter((b) => !b.is_audiobook)
       }
       result = gelesen
@@ -44,7 +45,7 @@ export default function TabContent({
       result =
         ungelesenFilter === 'wunsch'
           ? books.filter((b) => b.status === 'wunsch')
-          : books.filter((b) => b.status === 'ungelesen' || b.status === 'wunsch')
+          : books.filter((b) => b.status === 'ungelesen')
     } else {
       result = []
     }
@@ -57,7 +58,7 @@ export default function TabContent({
       )
     }
     return result
-  }, [books, tab, ungelesenFilter, ratingFilter, audiobookFilter, searchQuery])
+  }, [books, tab, ungelesenFilter, ratingFilter, showAudiobooks, searchQuery])
 
   if (loading) return <LoadingSpinner />
   if (error) return <p className="error-state">Fehler beim Laden: {error}</p>
@@ -86,10 +87,10 @@ export default function TabContent({
       {tab === 'ungelesen' && (
         <div className="sub-filter ungelesen-filter">
           <button
-            className={`sub-filter-btn ${ungelesenFilter === 'alle' ? 'active' : ''}`}
-            onClick={() => setUngelesenFilter('alle')}
+            className={`sub-filter-btn ${ungelesenFilter === 'ungelesen' ? 'active' : ''}`}
+            onClick={() => setUngelesenFilter('ungelesen')}
           >
-            Alle
+            Ungelesen
           </button>
           <button
             className={`sub-filter-btn ${ungelesenFilter === 'wunsch' ? 'active' : ''}`}
@@ -123,8 +124,8 @@ export default function TabContent({
 
           <div className="sub-filter toggle-filter-row">
             <button
-              className={`toggle-filter-btn ${audiobookFilter === false ? 'active' : ''}`}
-              onClick={() => setAudiobookFilter(audiobookFilter === false ? null : false)}
+              className={`toggle-filter-btn ${showAudiobooks ? 'active' : ''}`}
+              onClick={() => setShowAudiobooks(!showAudiobooks)}
             >
               Hörbücher
             </button>

@@ -104,9 +104,12 @@ export default function DashboardModal({ onClose }) {
   }
 
   const aktuellCount = books.filter((b) => b.status === 'aktuell').length
-  const ungelesenCount = books.filter((b) => b.status === 'ungelesen' || b.status === 'wunsch').length
-  const gelesenThisYear = books.filter((b) => b.status === 'gelesen' && b.completed_year === currentYear)
-  const totalCount = books.length
+  // Ungelesen ohne Wunschliste; Gelesen nur beendete (ohne Abgebrochen).
+  const ungelesenCount = books.filter((b) => b.status === 'ungelesen').length
+  const gelesenAll = books.filter((b) => b.status === 'gelesen')
+  const gelesenThisYear = gelesenAll.filter((b) => b.completed_year === currentYear)
+  const pagesThisYear = gelesenThisYear.reduce((sum, b) => sum + (Number(b.page_count) || 0), 0)
+  const withoutPagesThisYear = gelesenThisYear.filter((b) => !b.page_count).length
 
   const ratingCounts = [1, 2, 3, 4, 5].map((r) => gelesenThisYear.filter((b) => b.rating === r).length)
   const maxRatingCount = Math.max(1, ...ratingCounts)
@@ -143,8 +146,16 @@ export default function DashboardModal({ onClose }) {
               <div className="dashboard-stat-label">Gelesen {currentYear}</div>
             </div>
             <div className="dashboard-stat-card">
-              <div className="dashboard-stat-value">{totalCount}</div>
-              <div className="dashboard-stat-label">Bücher insgesamt</div>
+              <div className="dashboard-stat-value">{gelesenAll.length}</div>
+              <div className="dashboard-stat-label">Gelesen gesamt</div>
+            </div>
+            <div className="dashboard-stat-card dashboard-stat-card-wide">
+              <div className="dashboard-stat-value">{pagesThisYear.toLocaleString('de-DE')}</div>
+              <div className="dashboard-stat-label">
+                Seiten gelesen {currentYear}
+                {withoutPagesThisYear > 0 &&
+                  ` (${withoutPagesThisYear} ${withoutPagesThisYear === 1 ? 'Buch' : 'Bücher'} ohne Seitenzahl)`}
+              </div>
             </div>
           </div>
 

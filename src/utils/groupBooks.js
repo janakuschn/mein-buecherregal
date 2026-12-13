@@ -2,7 +2,8 @@
 
 export function groupBooksByYear(books) {
   return books.reduce((grouped, book) => {
-    if (book.status !== 'gelesen' || !book.completed_year) return grouped
+    // Abgebrochene Bücher stehen mit ihrem Datum ebenfalls im Tab Gelesen.
+    if ((book.status !== 'gelesen' && book.status !== 'abgebrochen') || !book.completed_year) return grouped
     const year = book.completed_year
     const month = book.completed_month
     if (!grouped[year]) grouped[year] = {}

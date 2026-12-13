@@ -8,6 +8,7 @@
 import React from 'react'
 import StarRating, { RATING_IMAGES } from './StarRating'
 import sleepingHeart from '../../assets/icons/sleeping-heart.png'
+import brokenHeart from '../../assets/icons/broken-heart.png'
 
 const heartIcon = RATING_IMAGES[4] // ehemals "Bild 5"
 
@@ -17,10 +18,12 @@ export default function BookCard({ book, onClick, showRatings, showProgress, dra
   const isLent = !!book.lent_to
   const isBorrowed = !!book.borrowed_until
   const isAudiobook = !!book.is_audiobook
+  const isEbook = !!book.is_ebook
+  const isAbandoned = book.status === 'abgebrochen'
 
   return (
     <div className="book-card" onClick={() => onClick(book)}>
-      <div className={`book-cover-wrapper ${isLent ? 'book-cover-wrapper-lent' : ''}`}>
+      <div className={`book-cover-wrapper ${isLent || isAbandoned ? 'book-cover-wrapper-lent' : ''}`}>
         {showFallback ? (
           <div className="book-cover-placeholder">
             <img src={heartIcon} alt={book.title} className="book-cover-placeholder-icon" />
@@ -34,13 +37,20 @@ export default function BookCard({ book, onClick, showRatings, showProgress, dra
             onError={() => setImgError(true)}
           />
         )}
-        {isLent && (
+        {isLent ? (
           <img src={sleepingHeart} alt="Verliehen" className="book-lent-badge" title={`Verliehen an ${book.lent_to}`} />
-        )}
-        {isBorrowed && (
-          <span className="borrowed-badge borrowed-badge-small" title={`Geliehen, zurück bis ${new Date(book.borrowed_until).toLocaleDateString('de-DE')}`}>
-            Geliehen
-          </span>
+        ) : isAbandoned ? (
+          <img src={brokenHeart} alt="Abgebrochen" className="book-lent-badge" title="Abgebrochen" />
+        ) : null}
+        {(isBorrowed || isEbook) && (
+          <div className="cover-badges cover-badges-small">
+            {isBorrowed && (
+              <span className="borrowed-badge borrowed-badge-small" title={`Geliehen, zurück bis ${new Date(book.borrowed_until).toLocaleDateString('de-DE')}`}>
+                Geliehen
+              </span>
+            )}
+            {isEbook && <span className="borrowed-badge borrowed-badge-small">E-Book</span>}
+          </div>
         )}
         {isAudiobook && <div className="book-audiobook-overlay"></div>}
         {isAudiobook && (
@@ -62,7 +72,7 @@ export default function BookCard({ book, onClick, showRatings, showProgress, dra
           />
         )}
       </div>
-      {showProgress && book.progress > 0 && (
+      {(showProgress || isAbandoned) && book.progress > 0 && (
         <div className="book-progress-track">
           <div className="book-progress-fill" style={{ width: `${book.progress}%` }} />
         </div>

@@ -611,11 +611,28 @@ h2 {
 
 /* "Geliehen"-Badge oben links auf dem Cover (Buch gehört mir nicht).
    Cover bleibt voll sichtbar - anders als bei Verliehen, wo es
-   transparent wird. Oben rechts sitzt ggf. das Hörbuch-Badge. */
-.borrowed-badge {
+   transparent wird. Oben rechts sitzt ggf. das Hörbuch-Badge.
+   "E-Book" nutzt dasselbe Etikett; sind beide aktiv, stehen sie
+   untereinander (.cover-badges). */
+.cover-badges {
   position: absolute;
   top: 8px;
   left: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.cover-badges-small {
+  top: 5px;
+  left: 5px;
+  gap: 3px;
+}
+
+.borrowed-badge {
   padding: 0.25rem 0.6rem;
   background: var(--color-header-bg);
   color: var(--color-header-text);
@@ -628,8 +645,6 @@ h2 {
 }
 
 .borrowed-badge-small {
-  top: 5px;
-  left: 5px;
   padding: 0.1rem 0.4rem;
   font-size: 0.58rem;
 }
@@ -1421,6 +1436,10 @@ h2 {
   border: 1px solid var(--color-border);
   border-radius: 12px;
   padding: 0.9rem;
+}
+
+.dashboard-stat-card-wide {
+  grid-column: 1 / -1;
 }
 
 .dashboard-stat-value {
