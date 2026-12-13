@@ -21,6 +21,18 @@ import LoadingSpinner from '../Common/LoadingSpinner'
 
 const currentYear = new Date().getFullYear()
 
+// Bücher, für die keine Quelle Seitenzahl/Klappentext liefert, würden sonst
+// bei jedem Öffnen wieder als "fehlt noch" gezählt. Nach einer Abfrage
+// (details_checked_at) erst nach dieser Frist erneut versuchen.
+const RECHECK_AFTER_DAYS = 30
+
+function needsDetails(book) {
+  if (!isRealIsbn(book.isbn) || (book.page_count && book.description)) return false
+  if (!book.details_checked_at) return true
+  const ageDays = (Date.now() - new Date(book.details_checked_at).getTime()) / 86400000
+  return ageDays > RECHECK_AFTER_DAYS
+}
+
 // Absichtlich AUSSERHALB der Komponente (Modul-Zustand, kein React State):
 // Schließt man das Dashboard während des Nachladens und öffnet es neu,
 // wird die Komponente neu gemountet - ein normaler useState wäre dann
@@ -38,16 +50,20 @@ async function runBackfillOnce(candidates, editBook) {
   for (const book of candidates) {
     try {
       const result = await lookupByISBN(book.isbn)
-      if (result.pageCount || result.description) {
-        await editBook(book.id, {
-          page_count: result.pageCount || book.page_count || null,
-          description: result.description || book.description || null,
-        })
-        globalBackfill = { ...globalBackfill, done: globalBackfill.done + 1, updated: globalBackfill.updated + 1 }
-      } else {
-        globalBackfill = { ...globalBackfill, done: globalBackfill.done + 1, skipped: globalBackfill.skipped + 1 }
-      }
+      const gotNew =
+        (result.pageCount && !book.page_count) || (result.description && !book.description)
+      // Auch ohne Treffer als abgefragt markieren, damit das Buch nicht bei
+      // jedem Öffnen wieder mitgezählt wird.
+      await editBook(book.id, {
+        page_count: book.page_count || result.pageCount || null,
+        description: book.description || result.description || null,
+        details_checked_at: new Date().toISOString(),
+      })
+      globalBackfill = gotNew
+        ? { ...globalBackfill, done: globalBackfill.done + 1, updated: globalBackfill.updated + 1 }
+        : { ...globalBackfill, done: globalBackfill.done + 1, skipped: globalBackfill.skipped + 1 }
     } catch {
+      // Technischer Fehler (z.B. Netz): nicht markieren, nächstes Mal erneut.
       globalBackfill = { ...globalBackfill, done: globalBackfill.done + 1, failed: globalBackfill.failed + 1 }
     }
     // Deutlich größere Pause zwischen den Anfragen als zuerst versucht
@@ -80,7 +96,7 @@ export default function DashboardModal({ onClose }) {
   }, [])
 
   const candidates = useMemo(
-    () => books.filter((b) => isRealIsbn(b.isbn) && (!b.page_count || !b.description)),
+    () => books.filter(needsDetails),
     [books]
   )
 
@@ -221,11 +237,11 @@ export default function DashboardModal({ onClose }) {
             ) : (
               <>
                 <p className="dashboard-backfill-hint">
-                  Lädt Seitenzahl und Klappentext für Bücher nach, bei denen das noch fehlt.
+                  Lädt Seitenzahl und Klappentext für Bücher nach, bei denen das noch fehlt. Bücher ohne Treffer werden erst nach 30 Tagen erneut abgefragt.
                 </p>
                 <button className="btn-secondary" onClick={runBackfill} disabled={candidates.length === 0}>
                   {candidates.length === 0
-                    ? 'Alle Bücher haben schon Daten'
+                    ? 'Alle Bücher sind abgefragt'
                     : `Jetzt nachladen (${candidates.length})`}
                 </button>
               </>
