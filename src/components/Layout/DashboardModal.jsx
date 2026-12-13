@@ -108,8 +108,18 @@ export default function DashboardModal({ onClose }) {
   const ungelesenCount = books.filter((b) => b.status === 'ungelesen').length
   const gelesenAll = books.filter((b) => b.status === 'gelesen')
   const gelesenThisYear = gelesenAll.filter((b) => b.completed_year === currentYear)
-  const pagesThisYear = gelesenThisYear.reduce((sum, b) => sum + (Number(b.page_count) || 0), 0)
-  const withoutPagesThisYear = gelesenThisYear.filter((b) => !b.page_count).length
+  // Seiten 2026: beendete Bücher voll, abgebrochene anteilig nach
+  // Fortschrittsbalken. Nur ein Näherungswert (daher "ca.").
+  const abgebrochenThisYear = books.filter(
+    (b) => b.status === 'abgebrochen' && b.completed_year === currentYear
+  )
+  const pagesThisYear =
+    gelesenThisYear.reduce((sum, b) => sum + (Number(b.page_count) || 0), 0) +
+    abgebrochenThisYear.reduce(
+      (sum, b) => sum + Math.round(((Number(b.page_count) || 0) * (Number(b.progress) || 0)) / 100),
+      0
+    )
+  const withoutPagesThisYear = [...gelesenThisYear, ...abgebrochenThisYear].filter((b) => !b.page_count).length
 
   const ratingCounts = [1, 2, 3, 4, 5].map((r) => gelesenThisYear.filter((b) => b.rating === r).length)
   const maxRatingCount = Math.max(1, ...ratingCounts)
@@ -152,7 +162,7 @@ export default function DashboardModal({ onClose }) {
             <div className="dashboard-stat-card dashboard-stat-card-wide">
               <div className="dashboard-stat-value">{pagesThisYear.toLocaleString('de-DE')}</div>
               <div className="dashboard-stat-label">
-                Seiten gelesen {currentYear}
+                ca. Seiten gelesen {currentYear}
                 {withoutPagesThisYear > 0 &&
                   ` (${withoutPagesThisYear} ${withoutPagesThisYear === 1 ? 'Buch' : 'Bücher'} ohne Seitenzahl)`}
               </div>
