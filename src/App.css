@@ -1503,26 +1503,6 @@ h2 {
   display: block;
 }
 
-.dashboard-recent-covers {
-  display: flex;
-  gap: 8px;
-}
-
-.dashboard-recent-cover {
-  width: 44px;
-  height: 66px;
-  border-radius: 6px;
-  overflow: hidden;
-  background: var(--color-border);
-  flex-shrink: 0;
-}
-
-.dashboard-recent-cover img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
 .dashboard-backfill-hint {
   font-size: 0.8rem;
   color: var(--color-text-muted);

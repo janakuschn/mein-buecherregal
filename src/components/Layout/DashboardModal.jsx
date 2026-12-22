@@ -17,7 +17,6 @@ import { useBooks } from '../../hooks/useBooks'
 import { lookupByISBN } from '../../services/openlibrary'
 import { isRealIsbn } from '../../utils/thalia'
 import { RATING_IMAGES } from '../Books/StarRating'
-import { compareByFinished } from '../../utils/groupBooks'
 import { getReviewYears } from '../../utils/yearReview'
 import LoadingSpinner from '../Common/LoadingSpinner'
 import YearReviewModal from './YearReviewModal'
@@ -123,8 +122,8 @@ export default function DashboardModal({ onClose }) {
     )
   }
 
-  // Hörbücher zählen in der Statistik nirgends mit (nur "Zuletzt beendet"
-  // und das Nachladen berücksichtigen weiterhin alle Bücher).
+  // Hörbücher zählen in der Statistik nirgends mit (nur das
+  // Nachladen berücksichtigt weiterhin alle Bücher).
   const countedBooks = books.filter((b) => !b.is_audiobook)
   const reviewYear = getReviewYears(books)[0]
 
@@ -153,11 +152,6 @@ export default function DashboardModal({ onClose }) {
 
   const ratingCounts = [1, 2, 3, 4, 5].map((r) => gelesenThisYear.filter((b) => b.rating === r).length)
   const maxRatingCount = Math.max(1, ...ratingCounts)
-
-  const recentlyFinished = books
-    .filter((b) => b.status === 'gelesen')
-    .sort(compareByFinished)
-    .slice(0, 4)
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -217,19 +211,6 @@ export default function DashboardModal({ onClose }) {
               ))}
             </div>
           </div>
-
-          {recentlyFinished.length > 0 && (
-            <div className="dashboard-section">
-              <p className="dashboard-section-title">Zuletzt beendet</p>
-              <div className="dashboard-recent-covers">
-                {recentlyFinished.map((b) => (
-                  <div key={b.id} className="dashboard-recent-cover">
-                    {b.cover_url ? <img src={b.cover_url} alt={b.title} /> : null}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
 
           {reviewYear && (
             <button className="btn-primary year-review-share" onClick={() => setShowYearReview(true)}>
