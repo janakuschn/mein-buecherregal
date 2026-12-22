@@ -7,6 +7,8 @@ import { useBooks } from '../../hooks/useBooks'
 import { groupBooksByYear, getMonthName } from '../../utils/groupBooks'
 import LoadingSpinner from '../Common/LoadingSpinner'
 
+const NO_GROUPING = { year: false, month: false }
+
 export default function TabContent({
   tab,
   showRatings,
@@ -20,12 +22,31 @@ export default function TabContent({
   const [ungelesenFilter, setUngelesenFilter] = useState('ungelesen') // 'ungelesen' (ohne Wunschliste) | 'wunsch'
   const [ratingFilter, setRatingFilter] = useState([]) // leeres Array = Alle, sonst Mehrfachauswahl aus 1-5
   const [showAudiobooks, setShowAudiobooks] = useState(false) // Standard: Hörbücher in Gelesen ausgeblendet
-  const [showYearGrouping, setShowYearGrouping] = useState(true) // true (Default) = nach Jahr gruppiert, false = eine flache Liste ohne Gruppierung
-  const [showMonthlyBreakdown, setShowMonthlyBreakdown] = useState(false) // false = Jahresansicht, true = zusätzlich nach Monat
+  // Gruppierung in Gelesen: year = nach Jahr (sonst eine flache Liste),
+  // month = zusätzlich nach Monat. Mit Bewertungsfilter gilt eine eigene
+  // Auswahl, die ohne Gruppierung startet; ohne Filter kommt die vorherige
+  // Ansicht zurück.
+  const [grouping, setGrouping] = useState({ year: true, month: false })
+  const [ratedGrouping, setRatedGrouping] = useState(NO_GROUPING)
+  const hasRatingFilter = ratingFilter.length > 0
+  const { year: showYearGrouping, month: showMonthlyBreakdown } = hasRatingFilter
+    ? ratedGrouping
+    : grouping
+  const changeGrouping = hasRatingFilter ? setRatedGrouping : setGrouping
 
-  const toggleRating = (r) => {
-    setRatingFilter((prev) => (prev.includes(r) ? prev.filter((v) => v !== r) : [...prev, r]))
+  // Monate gibt es nur innerhalb der Jahre: Monat schaltet Jahr mit ein,
+  // Jahr aus schaltet auch Monat aus.
+  const toggleYear = () => changeGrouping((g) => (g.year ? NO_GROUPING : { ...g, year: true }))
+  const toggleMonth = () => changeGrouping((g) => ({ year: g.year || !g.month, month: !g.month }))
+
+  const changeRatingFilter = (next) => {
+    if (next.length === 0) setRatedGrouping(NO_GROUPING)
+    setRatingFilter(next)
   }
+  const toggleRating = (r) =>
+    changeRatingFilter(
+      ratingFilter.includes(r) ? ratingFilter.filter((v) => v !== r) : [...ratingFilter, r]
+    )
 
   const filteredBooks = useMemo(() => {
     let result
@@ -106,7 +127,7 @@ export default function TabContent({
           <div className="sub-filter rating-filter">
             <button
               className={`sub-filter-btn ${ratingFilter.length === 0 ? 'active' : ''}`}
-              onClick={() => setRatingFilter([])}
+              onClick={() => changeRatingFilter([])}
             >
               Alle
             </button>
@@ -125,13 +146,13 @@ export default function TabContent({
           <div className="sub-filter toggle-filter-row">
             <button
               className={`toggle-filter-btn ${showYearGrouping ? 'active' : ''}`}
-              onClick={() => setShowYearGrouping(!showYearGrouping)}
+              onClick={toggleYear}
             >
               Jahr
             </button>
             <button
               className={`toggle-filter-btn ${showMonthlyBreakdown ? 'active' : ''}`}
-              onClick={() => setShowMonthlyBreakdown(!showMonthlyBreakdown)}
+              onClick={toggleMonth}
             >
               Monat
             </button>
@@ -150,7 +171,7 @@ export default function TabContent({
           books={filteredBooks}
           onBookClick={onSelectBook}
           showRatings={showRatings}
-          filterActive={ratingFilter.length > 0 || searchQuery.trim().length > 0}
+          filterActive={hasRatingFilter || searchQuery.trim().length > 0}
           showYearGrouping={showYearGrouping}
           showMonthlyBreakdown={showMonthlyBreakdown}
         />
