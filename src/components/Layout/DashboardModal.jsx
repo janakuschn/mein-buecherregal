@@ -17,7 +17,9 @@ import { useBooks } from '../../hooks/useBooks'
 import { lookupByISBN } from '../../services/openlibrary'
 import { isRealIsbn } from '../../utils/thalia'
 import { RATING_IMAGES } from '../Books/StarRating'
+import { getReviewYears } from '../../utils/yearReview'
 import LoadingSpinner from '../Common/LoadingSpinner'
+import YearReviewModal from './YearReviewModal'
 
 const currentYear = new Date().getFullYear()
 
@@ -79,6 +81,7 @@ async function runBackfillOnce(candidates, editBook) {
 export default function DashboardModal({ onClose }) {
   const { books, loading, editBook } = useBooks()
   const [backfillState, setBackfillState] = useState(globalBackfill)
+  const [showYearReview, setShowYearReview] = useState(false)
 
   // Synchronisiert die Anzeige mit dem modulweiten Zustand - läuft ein
   // Nachladen bereits im Hintergrund (aus einem vorherigen Öffnen), zeigt
@@ -122,6 +125,13 @@ export default function DashboardModal({ onClose }) {
   // Hörbücher zählen in der Statistik nirgends mit (nur "Zuletzt beendet"
   // und das Nachladen berücksichtigen weiterhin alle Bücher).
   const countedBooks = books.filter((b) => !b.is_audiobook)
+  const reviewYear = getReviewYears(books)[0]
+
+  // Ersetzt die Statistik, solange offen; Schließen führt zu ihr zurück.
+  if (showYearReview) {
+    return <YearReviewModal books={books} onClose={() => setShowYearReview(false)} />
+  }
+
   const aktuellCount = countedBooks.filter((b) => b.status === 'aktuell').length
   // Ungelesen ohne Wunschliste; Gelesen nur beendete (ohne Abgebrochen).
   const ungelesenCount = countedBooks.filter((b) => b.status === 'ungelesen').length
@@ -223,6 +233,12 @@ export default function DashboardModal({ onClose }) {
                 ))}
               </div>
             </div>
+          )}
+
+          {reviewYear && (
+            <button className="btn-primary year-review-share" onClick={() => setShowYearReview(true)}>
+              Jahresrückblick {reviewYear} teilen
+            </button>
           )}
 
           <div className="dashboard-section">
