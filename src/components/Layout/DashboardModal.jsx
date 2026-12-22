@@ -17,6 +17,7 @@ import { useBooks } from '../../hooks/useBooks'
 import { lookupByISBN } from '../../services/openlibrary'
 import { isRealIsbn } from '../../utils/thalia'
 import { RATING_IMAGES } from '../Books/StarRating'
+import { compareByFinished } from '../../utils/groupBooks'
 import { getReviewYears } from '../../utils/yearReview'
 import LoadingSpinner from '../Common/LoadingSpinner'
 import YearReviewModal from './YearReviewModal'
@@ -155,12 +156,7 @@ export default function DashboardModal({ onClose }) {
 
   const recentlyFinished = books
     .filter((b) => b.status === 'gelesen')
-    .sort((a, b) => {
-      const aKey = (a.completed_year || 0) * 100 + (a.completed_month || 0)
-      const bKey = (b.completed_year || 0) * 100 + (b.completed_month || 0)
-      if (aKey !== bKey) return bKey - aKey
-      return new Date(b.created_at) - new Date(a.created_at)
-    })
+    .sort(compareByFinished)
     .slice(0, 4)
 
   return (

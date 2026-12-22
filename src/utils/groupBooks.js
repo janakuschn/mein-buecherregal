@@ -13,6 +13,19 @@ export function groupBooksByYear(books) {
   }, {})
 }
 
+// Zuletzt beendetes Buch zuerst: Jahr, dann Monat, dann der Zeitpunkt, zu dem
+// das Buch auf "Gelesen" gestellt wurde. Den gibt sort_order wieder: beim
+// Statuswechsel rückt ein Buch immer an die erste Stelle (siehe useBooks.js),
+// und im Tab Gelesen lässt sich nichts verschieben.
+export function compareByFinished(a, b) {
+  return (
+    (b.completed_year || 0) - (a.completed_year || 0) ||
+    (b.completed_month || 0) - (a.completed_month || 0) ||
+    (a.sort_order ?? Number.MAX_SAFE_INTEGER) - (b.sort_order ?? Number.MAX_SAFE_INTEGER) ||
+    new Date(b.created_at) - new Date(a.created_at)
+  )
+}
+
 export function getMonthName(monthNum) {
   const months = [
     'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',

@@ -3,6 +3,7 @@
 // Jahresrückblick: wählt die beendeten Bücher eines Jahres aus und zeichnet
 // daraus ein Bild (Cover-Wand, 1080x1920) zum Teilen mit Freunden.
 import { RATING_IMAGES } from '../components/Books/StarRating'
+import { compareByFinished } from './groupBooks'
 
 const WIDTH = 1080
 const HEIGHT = 1920
@@ -23,16 +24,11 @@ export function getReviewYears(books) {
   return [...new Set(books.filter(isEligible).map((b) => b.completed_year))].sort((a, b) => b - a)
 }
 
-// Zuletzt beendetes Buch zuerst. Gespeichert ist nur der Monat, innerhalb
-// eines Monats zählt daher wie in der Statistik das zuletzt angelegte Buch.
+// Zuletzt beendetes Buch zuerst.
 export function getReviewBooks(books, year) {
   return books
     .filter((b) => isEligible(b) && b.completed_year === year)
-    .sort(
-      (a, b) =>
-        (b.completed_month || 0) - (a.completed_month || 0) ||
-        new Date(b.created_at) - new Date(a.created_at)
-    )
+    .sort(compareByFinished)
 }
 
 function loadImage(src) {

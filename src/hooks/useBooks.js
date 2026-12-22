@@ -70,7 +70,9 @@ export function useBooks() {
     }
 
     const updated = await updateBook(id, finalUpdates)
-    setBooks((prev) => prev.map((b) => (b.id === id ? updated : b)))
+    // Neu sortieren, damit ein Statuswechsel sofort und nicht erst nach dem
+    // Neuladen vorne steht.
+    setBooks((prev) => prev.map((b) => (b.id === id ? updated : b)).sort(compareBooks))
     return updated
   }
 
