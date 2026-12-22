@@ -23,14 +23,13 @@ export function getReviewYears(books) {
   return [...new Set(books.filter(isEligible).map((b) => b.completed_year))].sort((a, b) => b - a)
 }
 
-// Beste Bewertung zuerst, bei Gleichstand das zuletzt beendete Buch,
-// Bücher ohne Bewertung ans Ende.
+// Zuletzt beendetes Buch zuerst. Gespeichert ist nur der Monat, innerhalb
+// eines Monats zählt daher wie in der Statistik das zuletzt angelegte Buch.
 export function getReviewBooks(books, year) {
   return books
     .filter((b) => isEligible(b) && b.completed_year === year)
     .sort(
       (a, b) =>
-        (b.rating || 0) - (a.rating || 0) ||
         (b.completed_month || 0) - (a.completed_month || 0) ||
         new Date(b.created_at) - new Date(a.created_at)
     )
@@ -180,7 +179,7 @@ export async function createYearReviewImage(books, year) {
     const icon = icons[book.rating - 1]
     if (icon) {
       // Heller Kreis dahinter, damit das Icon auf jedem Cover erkennbar ist
-      const radius = width * 0.17
+      const radius = width * 0.13
       const centerX = x + width - radius - width * 0.05
       const centerY = y + height - radius - width * 0.05
       ctx.fillStyle = CREAM
@@ -192,7 +191,7 @@ export async function createYearReviewImage(books, year) {
   })
 
   icons.forEach((icon, i) => {
-    drawIcon(ctx, icon, WIDTH / 2 + (i - 2) * 150, HEIGHT - 110, 90)
+    drawIcon(ctx, icon, WIDTH / 2 + (i - 2) * 110, HEIGHT - 110, 64)
   })
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))
