@@ -124,12 +124,6 @@ export default function TabContent({
 
           <div className="sub-filter toggle-filter-row">
             <button
-              className={`toggle-filter-btn ${showAudiobooks ? 'active' : ''}`}
-              onClick={() => setShowAudiobooks(!showAudiobooks)}
-            >
-              Hörbücher
-            </button>
-            <button
               className={`toggle-filter-btn ${showYearGrouping ? 'active' : ''}`}
               onClick={() => setShowYearGrouping(!showYearGrouping)}
             >
@@ -140,6 +134,12 @@ export default function TabContent({
               onClick={() => setShowMonthlyBreakdown(!showMonthlyBreakdown)}
             >
               Monat
+            </button>
+            <button
+              className={`toggle-filter-btn ${showAudiobooks ? 'active' : ''}`}
+              onClick={() => setShowAudiobooks(!showAudiobooks)}
+            >
+              &amp;Hörbücher
             </button>
           </div>
         </>

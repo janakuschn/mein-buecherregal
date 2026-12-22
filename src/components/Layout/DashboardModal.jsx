@@ -119,14 +119,17 @@ export default function DashboardModal({ onClose }) {
     )
   }
 
-  const aktuellCount = books.filter((b) => b.status === 'aktuell').length
+  // Hörbücher zählen in der Statistik nirgends mit (nur "Zuletzt beendet"
+  // und das Nachladen berücksichtigen weiterhin alle Bücher).
+  const countedBooks = books.filter((b) => !b.is_audiobook)
+  const aktuellCount = countedBooks.filter((b) => b.status === 'aktuell').length
   // Ungelesen ohne Wunschliste; Gelesen nur beendete (ohne Abgebrochen).
-  const ungelesenCount = books.filter((b) => b.status === 'ungelesen').length
-  const gelesenAll = books.filter((b) => b.status === 'gelesen')
+  const ungelesenCount = countedBooks.filter((b) => b.status === 'ungelesen').length
+  const gelesenAll = countedBooks.filter((b) => b.status === 'gelesen')
   const gelesenThisYear = gelesenAll.filter((b) => b.completed_year === currentYear)
   // Seiten 2026: beendete Bücher voll, abgebrochene anteilig nach
   // Fortschrittsbalken. Nur ein Näherungswert (daher "ca.").
-  const abgebrochenThisYear = books.filter(
+  const abgebrochenThisYear = countedBooks.filter(
     (b) => b.status === 'abgebrochen' && b.completed_year === currentYear
   )
   const pagesThisYear =
