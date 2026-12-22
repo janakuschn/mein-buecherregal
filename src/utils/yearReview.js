@@ -9,7 +9,7 @@ const HEIGHT = 1920
 const MARGIN = 72
 const GAP = 20
 const GRID_TOP = 350
-const GRID_BOTTOM = HEIGHT - 150
+const GRID_BOTTOM = HEIGHT - 210 // darunter die Reihe mit allen Bewertungsicons
 const MIN_COLUMNS = 3 // damit bei wenigen Büchern die Cover nicht riesig werden
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
 const PINK = '#f7c9dc'
@@ -91,6 +91,14 @@ function drawCover(ctx, img, x, y, w, h) {
   ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, x, y, w, h)
 }
 
+// Icon mittig in ein Quadrat einpassen (die Icons sind verschieden breit/hoch).
+function drawIcon(ctx, icon, centerX, centerY, size) {
+  const scale = size / Math.max(icon.naturalWidth, icon.naturalHeight)
+  const w = icon.naturalWidth * scale
+  const h = icon.naturalHeight * scale
+  ctx.drawImage(icon, centerX - w / 2, centerY - h / 2, w, h)
+}
+
 function drawPlaceholder(ctx, title, x, y, w, h) {
   ctx.fillStyle = CREAM
   ctx.fillRect(x, y, w, h)
@@ -122,10 +130,11 @@ function drawPlaceholder(ctx, title, x, y, w, h) {
 }
 
 export async function createYearReviewImage(books, year) {
-  const [heart, ...covers] = await Promise.all([
-    loadImage(RATING_IMAGES[4]),
-    ...books.map((b) => loadCover(b.cover_url)),
+  const [icons, covers] = await Promise.all([
+    Promise.all(RATING_IMAGES.map(loadImage)),
+    Promise.all(books.map((b) => loadCover(b.cover_url))),
   ])
+  const heart = icons[4]
 
   const canvas = document.createElement('canvas')
   canvas.width = WIDTH
@@ -147,14 +156,13 @@ export async function createYearReviewImage(books, year) {
   const heartHeight = (heartWidth * heart.naturalHeight) / heart.naturalWidth
   ctx.drawImage(heart, WIDTH - MARGIN - heartWidth, 95, heartWidth, heartHeight)
 
-  const { columns, rows, width, height } = getLayout(books.length)
-  const top = GRID_TOP + (GRID_BOTTOM - GRID_TOP - rows * height - (rows - 1) * GAP) / 2
+  // Immer von links oben nach rechts unten; der Abstand zwischen den Spalten
+  // füllt die Breite, damit das Raster bündig mit Jahr und Herz abschließt.
+  const { columns, width, height } = getLayout(books.length)
+  const gapX = (WIDTH - 2 * MARGIN - columns * width) / (columns - 1)
   books.forEach((book, i) => {
-    const row = Math.floor(i / columns)
-    const inRow = Math.min(columns, books.length - row * columns)
-    const left = (WIDTH - inRow * width - (inRow - 1) * GAP) / 2
-    const x = left + (i % columns) * (width + GAP)
-    const y = top + row * (height + GAP)
+    const x = MARGIN + (i % columns) * (width + gapX)
+    const y = GRID_TOP + Math.floor(i / columns) * (height + GAP)
     ctx.save()
     ctx.beginPath()
     const r = width * 0.05
@@ -168,12 +176,24 @@ export async function createYearReviewImage(books, year) {
     if (covers[i]) drawCover(ctx, covers[i], x, y, width, height)
     else drawPlaceholder(ctx, book.title, x, y, width, height)
     ctx.restore()
+
+    const icon = icons[book.rating - 1]
+    if (icon) {
+      // Heller Kreis dahinter, damit das Icon auf jedem Cover erkennbar ist
+      const radius = width * 0.17
+      const centerX = x + width - radius - width * 0.05
+      const centerY = y + height - radius - width * 0.05
+      ctx.fillStyle = CREAM
+      ctx.beginPath()
+      ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI)
+      ctx.fill()
+      drawIcon(ctx, icon, centerX, centerY, radius * 1.4)
+    }
   })
 
-  ctx.fillStyle = RED
-  ctx.textAlign = 'center'
-  ctx.font = `400 36px ${FONT}`
-  ctx.fillText('Janas Bücherregal', WIDTH / 2, HEIGHT - 65)
+  icons.forEach((icon, i) => {
+    drawIcon(ctx, icon, WIDTH / 2 + (i - 2) * 150, HEIGHT - 110, 90)
+  })
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))
   if (!blob) throw new Error('Bild konnte nicht erstellt werden')
