@@ -686,52 +686,48 @@ h2 {
   border-radius: 999px;
 }
 
-/* ---------- Fortschritt-Slider (Detailansicht) ---------- */
+/* ---------- Fortschritt und Seitenzahlen (Detailansicht) ---------- */
 .modal-progress {
   width: 100%;
   margin-top: 0.25rem;
 }
 
-.progress-slider {
-  width: 100%;
-  -webkit-appearance: none;
-  appearance: none;
+.modal-progress-track {
   height: 8px;
-  border-radius: 999px;
-  background: linear-gradient(
-    to right,
-    var(--color-primary) var(--progress-fill, 0%),
-    var(--color-border) var(--progress-fill, 0%)
-  );
-  outline: none;
-  cursor: pointer;
 }
 
-.progress-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--color-primary);
-  cursor: pointer;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+.page-fields {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin-top: 0.25rem;
+  font-size: 0.85rem; /* wie .status-tag */
+  color: var(--color-text-muted);
 }
 
-.progress-slider::-moz-range-thumb {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--color-primary);
-  cursor: pointer;
-  border: none;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+.page-input {
+  /* iOS zoomt bei Feldern unter 16px hinein. Deshalb 16px, optisch auf die
+     0.85rem der Status-Knöpfe verkleinert; der negative Rand gleicht die
+     dadurch entstehende Lücke aus. */
+  font: inherit;
+  font-size: 16px;
+  transform: scale(0.85);
+  width: 64px;
+  height: 40px;
+  margin: 0 -5px;
+  padding: 0 0.25rem;
+  text-align: center;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
 }
 
-.progress-slider::-moz-range-track {
-  height: 8px;
-  border-radius: 999px;
-  background: transparent;
+.page-input:read-only {
+  background: none;
+  border-color: transparent;
+  color: var(--color-text-muted);
 }
 
 .book-cover-placeholder {
@@ -1211,12 +1207,6 @@ h2 {
 .book-info-section {
   width: 100%;
   text-align: left;
-}
-
-.book-info-pages {
-  font-size: 0.8rem;
-  color: var(--color-text-muted);
-  margin: 0 0 0.35rem;
 }
 
 .book-info-description {

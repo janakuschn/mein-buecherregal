@@ -5,6 +5,7 @@ import BarcodeScanner from '../Scanner/BarcodeScanner'
 import { lookupByISBN, lookupByText } from '../../services/openlibrary'
 import sleepingHeart from '../../assets/icons/sleeping-heart.png'
 import brokenHeart from '../../assets/icons/broken-heart.png'
+import { getCurrentPage, getProgress } from '../../utils/pages'
 import { isRealIsbn, thaliaUrlForIsbn } from '../../utils/thalia'
 import { enablePush } from '../../services/push'
 
@@ -37,6 +38,9 @@ const MONTHS = [
 const currentYear = new Date().getFullYear()
 const YEARS = Array.from({ length: 15 }, (_, i) => currentYear - i)
 
+// Nur Ziffern, leer/0 = unbekannt
+const parsePages = (value) => Number(value.replace(/\D/g, '').slice(0, 5)) || null
+
 export default function BookModal({ book, onClose, onSave, onDelete }) {
   const isNew = !book
 
@@ -56,7 +60,8 @@ export default function BookModal({ book, onClose, onSave, onDelete }) {
   const [rating, setRating] = useState(book?.rating || 0)
   const [notes, setNotes] = useState(book?.notes || '')
   const [status, setStatus] = useState(book?.status || 'ungelesen')
-  const [progress, setProgress] = useState(book?.progress || 0)
+  // null = noch nie eingetragen (siehe utils/pages.js)
+  const [currentPage, setCurrentPage] = useState(book?.current_page ?? null)
   const [completedMonth, setCompletedMonth] = useState(
     book?.completed_month || new Date().getMonth() + 1
   )
@@ -68,8 +73,8 @@ export default function BookModal({ book, onClose, onSave, onDelete }) {
   const [saveError, setSaveError] = useState('')
 
   // Seitenzahl/Klappentext: kommen automatisch mit der ISBN-Suche mit
-  // (siehe openlibrary.js/hyper-processor), rein informativ, keine
-  // eigenen Eingabefelder.
+  // (siehe openlibrary.js/hyper-processor). Die Seitenzahl ist nur ein
+  // Vorschlag und lässt sich im Feld neben der aktuellen Seite ändern.
   const [pageCount, setPageCount] = useState(book?.page_count || null)
   const [description, setDescription] = useState(book?.description || '')
 
@@ -106,6 +111,14 @@ export default function BookModal({ book, onClose, onSave, onDelete }) {
   // behält aber den Fortschritt, bei dem aufgehört wurde.
   const isAbandoned = status === 'abgebrochen'
   const hasEndDate = status === 'gelesen' || isAbandoned
+  const pageState = {
+    status,
+    current_page: currentPage,
+    page_count: pageCount,
+    progress: book?.progress || 0,
+  }
+  const shownPage = getCurrentPage(pageState)
+  const pageProgress = getProgress(pageState)
   const showAbandonOption =
     ['aktuell', 'abgebrochen'].includes(status) ||
     ['aktuell', 'abgebrochen'].includes(book?.status)
@@ -193,7 +206,12 @@ export default function BookModal({ book, onClose, onSave, onDelete }) {
       rating: rating || null,
       notes: notes.trim() || null,
       status,
-      progress: Number(progress) || 0,
+      progress: pageProgress,
+      // Ohne Gesamtzahl und ohne Eingabe leer lassen, damit ein alter
+      // Fortschritt später noch umgerechnet werden kann.
+      current_page: pageCount
+        ? Math.min(shownPage, pageCount)
+        : currentPage || null,
       completed_month: hasEndDate ? Number(completedMonth) : null,
       completed_year: hasEndDate ? Number(completedYear) : null,
       lent_to: lentTo.trim() || null,
@@ -318,12 +336,11 @@ export default function BookModal({ book, onClose, onSave, onDelete }) {
           <StarRating rating={rating} onChange={setRating} />
         </div>
 
-        {/* Seitenzahl/Klappentext - nur wenn vorhanden (ältere Bücher haben
+        {/* Klappentext - nur wenn vorhanden (ältere Bücher haben
             das ggf. noch nicht, siehe Dashboard "Buchdaten nachladen"). */}
-        {(pageCount || description) && (
+        {description && (
           <div className="book-info-section">
-            {pageCount && <p className="book-info-pages">{pageCount} Seiten</p>}
-            {description && <p className="book-info-description">{description}</p>}
+            <p className="book-info-description">{description}</p>
           </div>
         )}
 
@@ -360,21 +377,39 @@ export default function BookModal({ book, onClose, onSave, onDelete }) {
           ))}
         </div>
 
-        {(status === 'aktuell' || isAbandoned) && (
-          <div className="modal-progress">
+        {/* Balken = Anteil der aktuellen Seite an der Gesamtzahl. Bei Gelesen
+            steht die aktuelle Seite fest auf der Gesamtzahl. */}
+        <div className="modal-progress">
+          {(status === 'aktuell' || hasEndDate) && (
+            <div className="book-progress-track modal-progress-track">
+              <div className="book-progress-fill" style={{ width: `${pageProgress}%` }} />
+            </div>
+          )}
+          <div className="page-fields">
             <input
-              type="range"
-              min="0"
-              max="100"
-              step="10"
-              value={progress}
-              onChange={(e) => setProgress(Number(e.target.value))}
-              className="progress-slider"
-              style={{ '--progress-fill': `${progress}%` }}
-              aria-label={`Fortschritt: ${progress}%`}
+              type="text"
+              inputMode="numeric"
+              className="page-input"
+              value={shownPage}
+              onChange={(e) => setCurrentPage(parsePages(e.target.value) ?? 0)}
+              onFocus={(e) => e.target.select()}
+              readOnly={status === 'gelesen'}
+              aria-label="Aktuelle Seite"
             />
+            <span>/</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              className="page-input"
+              value={pageCount ?? ''}
+              onChange={(e) => setPageCount(parsePages(e.target.value))}
+              onFocus={(e) => e.target.select()}
+              placeholder="?"
+              aria-label="Seiten insgesamt"
+            />
+            <span>Seiten</span>
           </div>
-        )}
+        </div>
 
         {hasEndDate && (
           <div className="date-selects">

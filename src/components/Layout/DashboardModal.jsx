@@ -17,6 +17,7 @@ import { useBooks } from '../../hooks/useBooks'
 import { lookupByISBN } from '../../services/openlibrary'
 import { isRealIsbn } from '../../utils/thalia'
 import { RATING_IMAGES } from '../Books/StarRating'
+import { getCurrentPage } from '../../utils/pages'
 import { getReviewYears } from '../../utils/yearReview'
 import LoadingSpinner from '../Common/LoadingSpinner'
 import YearReviewModal from './YearReviewModal'
@@ -137,18 +138,14 @@ export default function DashboardModal({ onClose }) {
   const ungelesenCount = countedBooks.filter((b) => b.status === 'ungelesen').length
   const gelesenAll = countedBooks.filter((b) => b.status === 'gelesen')
   const gelesenThisYear = gelesenAll.filter((b) => b.completed_year === currentYear)
-  // Seiten 2026: beendete Bücher voll, abgebrochene anteilig nach
-  // Fortschrittsbalken. Nur ein Näherungswert (daher "ca.").
+  // Seiten dieses Jahr = Summe der aktuellen Seite: bei beendeten Büchern die
+  // Gesamtzahl, bei abgebrochenen die eingetragene Seite.
   const abgebrochenThisYear = countedBooks.filter(
     (b) => b.status === 'abgebrochen' && b.completed_year === currentYear
   )
-  const pagesThisYear =
-    gelesenThisYear.reduce((sum, b) => sum + (Number(b.page_count) || 0), 0) +
-    abgebrochenThisYear.reduce(
-      (sum, b) => sum + Math.round(((Number(b.page_count) || 0) * (Number(b.progress) || 0)) / 100),
-      0
-    )
-  const withoutPagesThisYear = [...gelesenThisYear, ...abgebrochenThisYear].filter((b) => !b.page_count).length
+  const finishedThisYear = [...gelesenThisYear, ...abgebrochenThisYear]
+  const pagesThisYear = finishedThisYear.reduce((sum, b) => sum + getCurrentPage(b), 0)
+  const withoutPagesThisYear = finishedThisYear.filter((b) => !b.page_count && !b.current_page).length
 
   const ratingCounts = [1, 2, 3, 4, 5].map((r) => gelesenThisYear.filter((b) => b.rating === r).length)
   const maxRatingCount = Math.max(1, ...ratingCounts)
